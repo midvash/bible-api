@@ -138,9 +138,7 @@ export default {
       routed.headers.delete(PLUGIN_VARIANT_HEADER);
       if (plugin) routed.headers.set(PLUGIN_VARIANT_HEADER, '1');
     }
-    const response = await route(routed, plugin
-      ? { ...env, PLUGIN_MODE: true, CLIENT_IP: request.headers.get('cf-connecting-ip') ?? undefined }
-      : env, ctx, env);
+    const response = await route(routed, plugin ? { ...env, PLUGIN_MODE: true } : env, ctx, env);
     return applyPluginHeaders(response, plugin);
   },
 };

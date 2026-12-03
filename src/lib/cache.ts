@@ -28,8 +28,9 @@
  * g5 → g6 (03/12/2026): as versões do API.Bible no modo plugin passam a vir do
  *   midvash.com; some a cópia do R2 guardada como imutável.
  * g6 → g7 (03/12/2026): essas versões passam a sair sem nota de direitos nem fumsToken.
+ * g7 → g8 (03/12/2026): essas versões voltam a vir do R2, com o capítulo inteiro.
  */
-export const CONTENT_GEN = 'g7';
+export const CONTENT_GEN = 'g8';
 
 /**
  * Cache key estável a partir da URL da request.

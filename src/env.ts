@@ -22,16 +22,6 @@ export interface Env {
    * catálogo é o completo (versões com direitos servem o próprio texto).
    */
   PLUGIN_MODE?: boolean;
-  /**
-   * Service binding pro `midvash-internal-api` (midvash.com/api). Só as versões
-   * licenciadas do catálogo dos plugins passam por ele (`lib/licensed.ts`).
-   */
-  MIDVASH_API?: Fetcher;
-  /**
-   * Não é binding: IP de quem chamou, posto pelo `fetch` no modo plugin e
-   * repassado ao midvash.com (o limite por IP de lá vale por site, não pro worker).
-   */
-  CLIENT_IP?: string;
 }
 
 /**

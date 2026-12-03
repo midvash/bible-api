@@ -31,11 +31,6 @@ import { displayLocale, type ApiLocale } from '../../lib/locale';
 import { readerUrl } from '../../lib/reader-url';
 
 const MAX_REFS = 50;
-/**
- * Versão licenciada (modo plugin): cada ref vira uma chamada ao midvash.com,
- * então o batch é menor.
- */
-const MAX_LICENSED_REFS = 20;
 
 /**
  * TTL para batches que contêm ao menos um erro. Erros de livro/capítulo/range
@@ -130,14 +125,6 @@ export function handleV1Passages(
         return errorResponse('VERSION_NOT_FOUND', `Version "${versionParam}" not found.`, {
           availableVersions: catalog.versions.length,
         });
-      }
-
-      if (found.version.licensed && rawRefs.length > MAX_LICENSED_REFS) {
-        return errorResponse(
-          'INVALID_PARAMS',
-          `Too many references for ${found.slug}: ${rawRefs.length}. Max is ${MAX_LICENSED_REFS}.`,
-          { max: MAX_LICENSED_REFS, received: rawRefs.length },
-        );
       }
 
       const locale = displayLocale(found.version.language, localeParam);
