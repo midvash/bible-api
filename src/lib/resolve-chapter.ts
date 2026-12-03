@@ -9,8 +9,7 @@
  * envelope e texto de mensagem, nunca re-implementam a resolução.
  *
  * Esconde: catálogo de versões (R2), lookup de livro (aliases, decode),
- * fetch do capítulo (R2 + cache de isolate; versão licenciada vem do
- * midvash.com, `lib/licensed.ts`), validação de intervalo de
+ * fetch do capítulo (R2 + cache de isolate), validação de intervalo de
  * versículos e sugestões "did you mean".
  */
 
@@ -20,11 +19,10 @@ import type { BookDefinition } from '../books';
 import { getVersionCatalog, type VersionDefinition } from '../versions';
 import { lookupBook } from './book-lookup';
 import { extractVerses, fetchChapterFromR2, formatReference, type VerseRange } from './chapter';
-import { fetchLicensedPassage } from './licensed';
 
-/** Versão licenciada (API.Bible): a resposta vai sem nota de direitos. */
+/** Versão licenciada (API.Bible): sem nota de direitos e com cache de até 7 dias. */
 export interface LicensedInfo {
-  /** O pedido passava de 25 versículos (ou era o capítulo inteiro) e foi cortado. */
+  /** Sempre false: o R2 tem o capítulo inteiro (campo mantido no contrato). */
   truncated: boolean;
 }
 
@@ -37,10 +35,7 @@ export type ChapterResolution =
       notice: VersionNotice | null;
       book: BookDefinition;
       chapterNum: number;
-      /**
-       * Todos os versículos do capítulo. Versão licenciada: só os devolvidos
-       * (no máximo 25, do começo quando o pedido foi o capítulo inteiro).
-       */
+      /** Todos os versículos do capítulo. */
       verses: string[];
       /** Presente só em versão licenciada (modo plugin). */
       licensed: LicensedInfo | null;
@@ -96,38 +91,9 @@ export async function resolveChapter(
     return { kind: 'invalid_chapter', book };
   }
 
-  if (version.licensed) {
-    // Defensivo: o catálogo aberto nem lista as licenciadas.
-    if (!env.PLUGIN_MODE) return { kind: 'version_not_found', didYouMean: null };
-    const res = await fetchLicensedPassage(env, versionSlug, book.slugs.en, chapterNum, range);
-    if (res.kind === 'chapter_not_found') {
-      return { kind: 'chapter_not_found', versionSlug, version, book, chapterNum };
-    }
-    if (res.kind === 'verse_out_of_range') {
-      return { kind: 'verse_out_of_range', book, chapterNum, maxVerses: res.maxVerses ?? 0, range: range! };
-    }
-    const p = res.passage;
-    const licensed: LicensedInfo = { truncated: p.truncated };
-    if (!range) {
-      return { kind: 'ok', versionSlug, version, notice, book, chapterNum, verses: p.verses, licensed, selection: null };
-    }
-    return {
-      kind: 'ok',
-      versionSlug,
-      version,
-      notice,
-      book,
-      chapterNum,
-      verses: p.verses,
-      licensed,
-      selection: {
-        range: p.range,
-        verses: p.verses,
-        text: p.verses.join(' '),
-        reference: formatReference(book, chapterNum, p.range.start, p.range.end, 'en'),
-      },
-    };
-  }
+  // Defensivo: o catálogo aberto nem lista as licenciadas.
+  if (version.licensed && !env.PLUGIN_MODE) return { kind: 'version_not_found', didYouMean: null };
+  const licensed: LicensedInfo | null = version.licensed ? { truncated: false } : null;
 
   const verses = await fetchChapterFromR2(env, versionSlug, book.id, chapterNum);
   if (!verses || verses.length === 0) {
@@ -135,7 +101,7 @@ export async function resolveChapter(
   }
 
   if (!range) {
-    return { kind: 'ok', versionSlug, version, notice, book, chapterNum, verses, licensed: null, selection: null };
+    return { kind: 'ok', versionSlug, version, notice, book, chapterNum, verses, licensed, selection: null };
   }
 
   const selected = extractVerses(verses, range.start, range.end);
@@ -157,7 +123,7 @@ export async function resolveChapter(
     book,
     chapterNum,
     verses,
-    licensed: null,
+    licensed,
     selection: {
       range,
       verses: selected,
