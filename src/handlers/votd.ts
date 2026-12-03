@@ -210,8 +210,8 @@ export function handleVotd(request: Request, env: Env, ctx: ExecutionContext): P
         verse_start: ref.verseStart,
         verse_end: ref.verseEnd,
         url: fullUrl,
-        copyright: licensed ? licensed.copyright : versionData.copyright,
-        ...(licensed ? { fumsToken: licensed.fumsToken } : {}),
+        // Versão licenciada vai sem nota de direitos.
+        ...(licensed ? {} : { copyright: versionData.copyright }),
       });
 
       const ttl = secondsUntilNextUtcDay(now);

@@ -29,11 +29,11 @@ function serializeVersion(v: VersionDefinition) {
     totalChapters: v.totalChapters,
     // Aditivos — só saem quando o catálogo do R2 os traz (monorepo enriquecido).
     ...(v.localizedNames ? { localizedNames: v.localizedNames } : {}),
-    ...(v.copyright ? { copyright: v.copyright } : {}),
+    // Versão licenciada (API.Bible) vai sem nota de direitos.
+    ...(v.copyright && !v.licensed ? { copyright: v.copyright } : {}),
     // Só no catálogo dos plugins (pedido com a chave).
     ...(v.restricted ? { restricted: true } : {}),
-    // Licenciada (API.Bible): até 25 versículos por pedido, com nota de
-    // direitos e `fumsToken` em cada trecho (relatar o uso pelo navegador).
+    // Licenciada (API.Bible): até 25 versículos por pedido.
     ...(v.licensed ? { licensed: true } : {}),
   };
 }

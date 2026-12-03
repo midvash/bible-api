@@ -22,11 +22,8 @@ import { lookupBook } from './book-lookup';
 import { extractVerses, fetchChapterFromR2, formatReference, type VerseRange } from './chapter';
 import { fetchLicensedPassage } from './licensed';
 
-/** Versão licenciada (API.Bible): direitos e FUMS do trecho devolvido. */
+/** Versão licenciada (API.Bible): a resposta vai sem nota de direitos. */
 export interface LicensedInfo {
-  /** Nota da editora + atribuição ao API.Bible. Vai no lugar do copyright da versão. */
-  copyright: string;
-  fumsToken: string | null;
   /** O pedido passava de 25 versículos (ou era o capítulo inteiro) e foi cortado. */
   truncated: boolean;
 }
@@ -110,7 +107,7 @@ export async function resolveChapter(
       return { kind: 'verse_out_of_range', book, chapterNum, maxVerses: res.maxVerses ?? 0, range: range! };
     }
     const p = res.passage;
-    const licensed: LicensedInfo = { copyright: p.copyright, fumsToken: p.fumsToken, truncated: p.truncated };
+    const licensed: LicensedInfo = { truncated: p.truncated };
     if (!range) {
       return { kind: 'ok', versionSlug, version, notice, book, chapterNum, verses: p.verses, licensed, selection: null };
     }
