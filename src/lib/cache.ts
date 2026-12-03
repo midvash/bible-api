@@ -25,8 +25,10 @@
  * g1 → g2 (16/11/2026): PDT sem "[la ]muerte" e sem os "]]" dos versículos omitidos.
  * g2 → g3: respostas de trecho ganham `readerUrl` (link canônico do leitor).
  * g3 → g4: meta dos trechos ganha `shortName` (rótulo da citação).
+ * g5 → g6 (03/12/2026): as versões do API.Bible no modo plugin passam a vir do
+ *   midvash.com; some a cópia do R2 guardada como imutável.
  */
-export const CONTENT_GEN = 'g5';
+export const CONTENT_GEN = 'g6';
 
 /**
  * Cache key estável a partir da URL da request.
