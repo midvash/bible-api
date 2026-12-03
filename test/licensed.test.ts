@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveChapter } from '../src/lib/resolve-chapter';
-import { licensedTag } from '../src/lib/licensed';
+import { licensedFields, licensedTag } from '../src/lib/licensed';
 import type { Env } from '../src/env';
 
 const PLUGIN_CATALOG = [
@@ -71,7 +71,7 @@ describe('versão licenciada no modo plugin', () => {
     if (r.kind !== 'ok') return;
     expect(r.selection?.text).toBe('Porque Deus amou tanto o mundo… Deus enviou seu Filho…');
     expect(r.selection?.range).toEqual({ start: 16, end: 17 });
-    expect(r.licensed).toEqual({ copyright: OK_BODY.copyright, fumsToken: 'tok123', truncated: false });
+    expect(r.licensed).toEqual({ truncated: false });
     expect(calls).toHaveLength(1);
     const url = new URL(calls[0].url);
     expect(url.pathname).toBe('/api/v1/plugin/verses');
@@ -114,7 +114,16 @@ describe('versão licenciada no modo plugin', () => {
 describe('licensedTag', () => {
   it('vazio pra versão comum; muda quando o texto muda', () => {
     expect(licensedTag(null, ['a'])).toEqual([]);
-    const lic = { copyright: 'c', fumsToken: 't' };
+    const lic = { truncated: false };
     expect(licensedTag(lic, ['a'])).not.toEqual(licensedTag(lic, ['b']));
+  });
+});
+
+describe('licensedFields', () => {
+  it('versão licenciada sai sem nota de direitos nem fumsToken', () => {
+    expect(licensedFields({ truncated: true }, 'ARA © SBB')).toEqual({ truncated: true });
+  });
+  it('as outras levam o copyright da versão', () => {
+    expect(licensedFields(null, 'KJV, domínio público')).toEqual({ copyright: 'KJV, domínio público' });
   });
 });

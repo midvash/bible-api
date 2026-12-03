@@ -60,9 +60,7 @@ interface PassageOk {
   verses: string[];
   reference: string;
   readerUrl: string;
-  /** Só versão licenciada: nota de direitos do trecho, token de FUMS, corte em 25. */
-  copyright?: string;
-  fumsToken?: string | null;
+  /** Só versão licenciada: o trecho passava de 25 versículos e foi cortado. */
   truncated?: boolean;
 }
 
@@ -158,9 +156,8 @@ export function handleV1Passages(
           version: found.slug,
           resolved,
           failed,
-          copyright:
-            items.find((it): it is PassageOk => 'copyright' in it && !!it.copyright)?.copyright ??
-            found.version.copyright,
+          // Versão licenciada vai sem nota de direitos.
+          copyright: found.version.licensed ? undefined : found.version.copyright,
           shortName: found.version.shortName,
           ...(found.notice ? { versionNotice: found.notice } : {}),
         },
@@ -274,10 +271,6 @@ async function resolveOne(
   };
 }
 
-function licensedItem(
-  licensed: { copyright: string; fumsToken: string | null; truncated: boolean } | null,
-): Pick<PassageOk, 'copyright' | 'fumsToken' | 'truncated'> {
-  return licensed
-    ? { copyright: licensed.copyright, fumsToken: licensed.fumsToken, truncated: licensed.truncated }
-    : {};
+function licensedItem(licensed: { truncated: boolean } | null): Pick<PassageOk, 'truncated'> {
+  return licensed ? { truncated: licensed.truncated } : {};
 }
