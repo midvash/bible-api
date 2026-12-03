@@ -32,6 +32,9 @@ function serializeVersion(v: VersionDefinition) {
     ...(v.copyright ? { copyright: v.copyright } : {}),
     // Só no catálogo dos plugins (pedido com a chave).
     ...(v.restricted ? { restricted: true } : {}),
+    // Licenciada (API.Bible): até 25 versículos por pedido, com nota de
+    // direitos e `fumsToken` em cada trecho (relatar o uso pelo navegador).
+    ...(v.licensed ? { licensed: true } : {}),
   };
 }
 

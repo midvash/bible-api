@@ -23,6 +23,13 @@ enabled = true
 binding = "R2_BUCKET"
 bucket_name = "bible"
 
+# Service binding pro midvash-internal-api (midvash.com/api). Só as versões
+# licenciadas do catálogo dos plugins (API.Bible) passam por ele: o texto vem
+# do D1 do midvash.com, nunca do R2 (src/lib/licensed.ts).
+[[services]]
+binding = "MIDVASH_API"
+service = "midvash-internal-api"
+
 # Observability - Logs e traces para debug
 # Amostragem: log e trace são cobrados por evento (logs acima de 20M/mês;
 # traces entram no Observability pricing a partir de 1/dez/2026). 10% de log

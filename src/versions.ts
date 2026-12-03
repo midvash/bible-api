@@ -46,6 +46,12 @@ export interface VersionDefinition {
    * comercial) que a API sem chave troca pela livre.
    */
   restricted?: boolean;
+  /**
+   * Só no catálogo dos plugins: versão licenciada (API.Bible) cujo texto vem do
+   * midvash.com com a nota da editora e o token de FUMS, nunca do R2
+   * (`lib/licensed.ts`).
+   */
+  licensed?: boolean;
 }
 
 export interface VersionCatalog {
