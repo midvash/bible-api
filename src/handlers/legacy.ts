@@ -16,6 +16,7 @@ import { contentHash, etagFor, normalizeCacheKey, serveWithCache } from '../lib/
 import { legacyErrorResponse } from '../lib/response';
 import { resolveChapter } from '../lib/resolve-chapter';
 import { parseVerseParam } from '../lib/chapter';
+import { LICENSED_HEADERS, licensedFields, licensedTag } from '../lib/licensed';
 
 // ─── Pre-baked bodies ──────────────────────────────────────────────────────
 /**
@@ -275,11 +276,11 @@ export function handleVerse(
               bookName,
               chapter: r.chapterNum,
               verses: r.verses,
-              copyright: r.version.copyright,
+              ...licensedFields(r.licensed, r.version.copyright),
             }),
-            { headers: contentHeaders(r.notice) },
+            { headers: r.licensed ? LICENSED_HEADERS : contentHeaders(r.notice) },
           ),
-          etag: etagFor(['legacy', r.versionSlug, r.book.id, r.chapterNum, 'cr']),
+          etag: etagFor(['legacy', r.versionSlug, r.book.id, r.chapterNum, 'cr', ...licensedTag(r.licensed, r.verses)]),
         };
       }
 
@@ -294,9 +295,9 @@ export function handleVerse(
             verseEnd: r.selection.range.end,
             text: r.selection.text,
             reference: r.selection.reference,
-            copyright: r.version.copyright,
+            ...licensedFields(r.licensed, r.version.copyright),
           }),
-          { headers: contentHeaders(r.notice) },
+          { headers: r.licensed ? LICENSED_HEADERS : contentHeaders(r.notice) },
         ),
         etag: etagFor([
           'legacy',
@@ -306,6 +307,7 @@ export function handleVerse(
           r.selection.range.start,
           r.selection.range.end,
           'cr',
+          ...licensedTag(r.licensed, r.verses),
         ]),
       };
     } catch (error) {

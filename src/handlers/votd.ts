@@ -23,6 +23,7 @@ import { legacyErrorResponse } from '../lib/response';
 import { BOOKS_BY_ID } from '../lib/book-lookup';
 import { extractVerses, fetchChapterFromR2, formatReference } from '../lib/chapter';
 import { pickVotdForDate } from '../lib/votd-pool';
+import { fetchLicensedPassage, type LicensedPassage } from '../lib/licensed';
 
 // Versão default do VOTD por idioma do catálogo (não só os 9 locales de UI).
 // Cada default é uma versão que cobre a Bíblia INTEIRA (o pool do VOTD tem
@@ -154,15 +155,33 @@ export function handleVotd(request: Request, env: Env, ctx: ExecutionContext): P
         });
       }
 
-      const verses = await fetchChapterFromR2(env, slug, bookData.id, ref.chapter);
-      if (!verses || verses.length === 0) {
+      // Versão licenciada (modo plugin): o trecho vem do midvash.com, nunca do R2.
+      let licensed: LicensedPassage | null = null;
+      if (versionData.licensed) {
+        const res = await fetchLicensedPassage(env, slug, bookData.slugs.en, ref.chapter, {
+          start: ref.verseStart,
+          end: ref.verseEnd,
+        });
+        if (res.kind !== 'ok') {
+          return legacyErrorResponse(
+            'CHAPTER_NOT_FOUND',
+            `Capítulo não disponível em ${slug}: ${bookData.names.en} ${ref.chapter}`,
+          );
+        }
+        licensed = res.passage;
+      }
+
+      const verses = licensed
+        ? null
+        : await fetchChapterFromR2(env, slug, bookData.id, ref.chapter);
+      if (!licensed && (!verses || verses.length === 0)) {
         return legacyErrorResponse(
           'CHAPTER_NOT_FOUND',
           `Capítulo não disponível em ${slug}: ${bookData.names.en} ${ref.chapter}`,
         );
       }
 
-      const selected = extractVerses(verses, ref.verseStart, ref.verseEnd);
+      const selected = licensed ? licensed.verses : extractVerses(verses!, ref.verseStart, ref.verseEnd);
       if (!selected) {
         // Depende de dado no R2 (capítulo mais curto que o pool espera) — TTL
         // curto de CHAPTER_NOT_FOUND deixa um re-upload de correção aparecer rápido.
@@ -191,7 +210,8 @@ export function handleVotd(request: Request, env: Env, ctx: ExecutionContext): P
         verse_start: ref.verseStart,
         verse_end: ref.verseEnd,
         url: fullUrl,
-        copyright: versionData.copyright,
+        copyright: licensed ? licensed.copyright : versionData.copyright,
+        ...(licensed ? { fumsToken: licensed.fumsToken } : {}),
       });
 
       const ttl = secondsUntilNextUtcDay(now);

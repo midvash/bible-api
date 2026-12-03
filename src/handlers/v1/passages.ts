@@ -19,7 +19,8 @@
 
 import type { Env } from '../../env';
 import { CACHE_HEADERS, contentHeaders } from '../../env';
-import { buildCacheKey, etagFor, serveWithCache } from '../../lib/cache';
+import { buildCacheKey, contentHash, etagFor, serveWithCache } from '../../lib/cache';
+import { LICENSED_HEADERS } from '../../lib/licensed';
 import { errorResponse } from '../../lib/response';
 import { getVersionCatalog } from '../../versions';
 import { resolveChapter } from '../../lib/resolve-chapter';
@@ -30,6 +31,11 @@ import { displayLocale, type ApiLocale } from '../../lib/locale';
 import { readerUrl } from '../../lib/reader-url';
 
 const MAX_REFS = 50;
+/**
+ * Versão licenciada (modo plugin): cada ref vira uma chamada ao midvash.com,
+ * então o batch é menor.
+ */
+const MAX_LICENSED_REFS = 20;
 
 /**
  * TTL para batches que contêm ao menos um erro. Erros de livro/capítulo/range
@@ -54,6 +60,10 @@ interface PassageOk {
   verses: string[];
   reference: string;
   readerUrl: string;
+  /** Só versão licenciada: nota de direitos do trecho, token de FUMS, corte em 25. */
+  copyright?: string;
+  fumsToken?: string | null;
+  truncated?: boolean;
 }
 
 interface PassageError {
@@ -124,6 +134,14 @@ export function handleV1Passages(
         });
       }
 
+      if (found.version.licensed && rawRefs.length > MAX_LICENSED_REFS) {
+        return errorResponse(
+          'INVALID_PARAMS',
+          `Too many references for ${found.slug}: ${rawRefs.length}. Max is ${MAX_LICENSED_REFS}.`,
+          { max: MAX_LICENSED_REFS, received: rawRefs.length },
+        );
+      }
+
       const locale = displayLocale(found.version.language, localeParam);
       const items: PassageItem[] = [];
       for (const ref of rawRefs) {
@@ -140,7 +158,9 @@ export function handleV1Passages(
           version: found.slug,
           resolved,
           failed,
-          copyright: found.version.copyright,
+          copyright:
+            items.find((it): it is PassageOk => 'copyright' in it && !!it.copyright)?.copyright ??
+            found.version.copyright,
           shortName: found.version.shortName,
           ...(found.notice ? { versionNotice: found.notice } : {}),
         },
@@ -150,12 +170,14 @@ export function handleV1Passages(
       // Versão trocada por alias: 1 dia (ver contentHeaders).
       const headers = failed > 0
         ? { ...PARTIAL_HEADERS, ...versionNoticeHeaders(found.notice) }
-        : contentHeaders(found.notice);
+        : found.version.licensed
+          ? LICENSED_HEADERS
+          : contentHeaders(found.notice);
       return {
         response: new Response(body, { headers }),
         // 'p2': itens de capítulo ganharam text/verse/verseEnd — bump pro
         // ETag antigo não servir 304 do shape anterior.
-        etag: etagFor(['v1', 'passages', 'p2', 'cr', 'bn', locale, versionParam, failed, normalizedRefs.join('|'), ...noticeTag(found.notice)]),
+        etag: etagFor(['v1', 'passages', 'p2', 'cr', 'bn', locale, versionParam, failed, normalizedRefs.join('|'), ...noticeTag(found.notice), ...(found.version.licensed ? ['l', contentHash(body)] : [])]),
       };
     } catch (error) {
       console.error('[v1/passages] Error:', error);
@@ -225,6 +247,7 @@ async function resolveOne(
       verses: r.verses,
       reference: `${r.book.names[locale]} ${r.chapterNum}`,
       readerUrl: readerUrl(r.versionSlug, r.version.language, r.book, r.chapterNum),
+      ...licensedItem(r.licensed),
     };
   }
 
@@ -247,5 +270,14 @@ async function resolveOne(
       r.selection.range.start,
       r.selection.range.end,
     ),
+    ...licensedItem(r.licensed),
   };
+}
+
+function licensedItem(
+  licensed: { copyright: string; fumsToken: string | null; truncated: boolean } | null,
+): Pick<PassageOk, 'copyright' | 'fumsToken' | 'truncated'> {
+  return licensed
+    ? { copyright: licensed.copyright, fumsToken: licensed.fumsToken, truncated: licensed.truncated }
+    : {};
 }

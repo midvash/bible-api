@@ -19,6 +19,7 @@ import { resolveChapter } from '../../lib/resolve-chapter';
 import { formatReference, parsePreviewParam, parseVerseParam, previewOfChapter } from '../../lib/chapter';
 import { displayLocale } from '../../lib/locale';
 import { readerUrl } from '../../lib/reader-url';
+import { licensedFields, licensedTag } from '../../lib/licensed';
 
 export function handleV1Chapter(
   request: Request,
@@ -106,10 +107,10 @@ export function handleV1Chapter(
                 text: p.text,
                 readerUrl: readerUrl(r.versionSlug, r.version.language, r.book, r.chapterNum),
               },
-              { total: r.verses.length, reference, truncated: p.truncated, copyright: r.version.copyright, shortName: r.version.shortName },
-              { notice: r.notice },
+              { total: r.verses.length, reference, ...licensedFields(r.licensed, r.version.copyright), truncated: p.truncated || (r.licensed?.truncated ?? false), shortName: r.version.shortName },
+              { notice: r.notice, licensed: r.licensed !== null },
             ),
-            etag: etagFor(['v1', r.versionSlug, r.book.id, r.chapterNum, 'p', preview, 'cr', 'bn', locale, ...noticeTag(r.notice)]),
+            etag: etagFor(['v1', r.versionSlug, r.book.id, r.chapterNum, 'p', preview, 'cr', 'bn', locale, ...noticeTag(r.notice), ...licensedTag(r.licensed, r.verses)]),
           };
         }
 
@@ -126,12 +127,12 @@ export function handleV1Chapter(
               verses: r.verses,
               readerUrl: readerUrl(r.versionSlug, r.version.language, r.book, r.chapterNum),
             },
-            { total: r.verses.length, reference, copyright: r.version.copyright, shortName: r.version.shortName },
-            { notice: r.notice },
+            { total: r.verses.length, reference, ...licensedFields(r.licensed, r.version.copyright), shortName: r.version.shortName },
+            { notice: r.notice, licensed: r.licensed !== null },
           ),
           // 'c2': o shape ganhou text/verse/verseEnd — com o ETag antigo,
           // clientes revalidando levariam 304 e nunca veriam os campos novos.
-          etag: etagFor(['v1', r.versionSlug, r.book.id, r.chapterNum, 'c2', 'cr', 'bn', locale, ...noticeTag(r.notice)]),
+          etag: etagFor(['v1', r.versionSlug, r.book.id, r.chapterNum, 'c2', 'cr', 'bn', locale, ...noticeTag(r.notice), ...licensedTag(r.licensed, r.verses)]),
         };
       }
 
@@ -158,10 +159,10 @@ export function handleV1Chapter(
           {
             reference: formatReference(r.book, r.chapterNum, r.selection.range.start, r.selection.range.end, locale),
             total: r.selection.verses.length,
-            copyright: r.version.copyright,
+            ...licensedFields(r.licensed, r.version.copyright),
             shortName: r.version.shortName,
           },
-          { notice: r.notice },
+          { notice: r.notice, licensed: r.licensed !== null },
         ),
         etag: etagFor([
           'v1',
@@ -174,7 +175,7 @@ export function handleV1Chapter(
           'cr',
           'bn',
           locale,
-          ...noticeTag(r.notice),
+          ...noticeTag(r.notice), ...licensedTag(r.licensed, r.verses),
         ]),
       };
     } catch (error) {

@@ -16,6 +16,7 @@
 
 import type { VersionNotice } from './version-notice';
 import { contentHeaders, ERROR_5XX_HEADERS, JSON_BASE_HEADERS } from '../env';
+import { LICENSED_HEADERS } from './licensed';
 
 export interface ResponseMeta {
   total?: number;
@@ -92,12 +93,13 @@ const CACHE_TTL_FOR_CODE: Record<ApiErrorCode, number> = {
 export function okResponse<T>(
   data: T,
   meta?: ResponseMeta,
-  opts: { notice?: VersionNotice | null } = {},
+  /** `licensed`: trecho de versão licenciada, cache de 7 dias (`lib/licensed`). */
+  opts: { notice?: VersionNotice | null; licensed?: boolean } = {},
 ): Response {
   const notice = opts.notice ?? null;
   const fullMeta = notice ? { ...meta, versionNotice: notice } : meta;
   const body: ApiSuccess<T> = fullMeta ? { data, meta: fullMeta } : { data };
-  return new Response(JSON.stringify(body), { headers: contentHeaders(notice) });
+  return new Response(JSON.stringify(body), { headers: opts.licensed ? LICENSED_HEADERS : contentHeaders(notice) });
 }
 
 /**
